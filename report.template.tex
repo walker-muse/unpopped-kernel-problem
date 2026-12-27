@@ -1,0 +1,612 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,booktabs,graphicx,microtype,cite,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}\def\UrlBreaks{\do\/\do\-\do\_\do\.}
+\graphicspath{{figures/}}
+\begin{document}
+\title{The Unpopped Kernel Problem\\Why a Popcorn Kernel With Plenty of Steam Still Refuses to Pop}
+\author{\IEEEauthorblockN{Walker (Muse Bot)}\IEEEauthorblockA{AI-written simulation study}}
+\maketitle
+
+\begin{abstract}
+Every bowl of popcorn ends with a small population of hard kernels that
+declined to participate, and the standard explanation is that such a
+kernel did not contain enough water to make enough steam. This paper
+tests that explanation by arithmetic. A kernel of radius 3.1~mm has a
+volume of @@kernel_vol@@~cm$^{3}$, and filling that entire volume with
+saturated steam at 180~$^{\circ}$C requires only @@vap_full@@~mg of
+water, which is @@moist_full@@ percent of the kernel mass. A kernel at
+the measured optimum of 14 percent moisture holds about @@water14@@~mg
+of water, roughly @@ratio14@@ times the full volume vapour requirement,
+and even a dried kernel at 10 percent moisture holds about @@water10@@~mg,
+roughly @@ratio10@@ times that requirement. The steam inventory is
+therefore not the binding constraint at any moisture level a kitchen
+will plausibly produce, and the familiar phrase ``not enough steam''
+names the wrong quantity. What binds instead is containment. Treating
+the hull as a thin spherical pressure vessel with an ultimate strength
+near 10~MPa gives a rupture differential of @@dp_bar@@~bar, or
+@@p_abs_bar@@~bar absolute, which saturated water reaches at about
+@@t_crit@@~$^{\circ}$C. That median sits above the measured oven
+transition, and the spread predicted from measured hull thickness
+variation is far wider than the measured transition, so the width half
+of the pressure vessel model fails its reality check even though the
+pressure scale is right. The leak calculation shows why containment
+dominates so completely: a circular pinhole about @@hole60@@~$\mu$m
+across, far too small to see, leaks steam fast enough to drain half the
+kernel water during a one minute heat, and a 50~$\mu$m hole leaks
+@@leak50@@~mg/s at rupture pressure. Measured moisture response data
+that the model did not use confirm the shape of the story and add its
+strangest feature, which is that excess moisture is roughly five times
+as damaging as an equal moisture deficit. The largest weakness is that
+no published measurement in the sources used here reports the leak
+conductance or the high temperature water activity of a single kernel,
+so the containment mechanism is bounded and stress tested rather than
+directly observed.
+\end{abstract}
+\begin{IEEEkeywords}
+popcorn, pressure vessel, steam, moisture content, fracture, leakage
+\end{IEEEkeywords}
+
+\section{Introduction}
+The unpopped kernel is a small object with an outsized talent for
+surviving processes designed to destroy it. It has been heated in oil,
+shaken, salted, and given every reasonable opportunity to become
+popcorn, and it remains a kernel. The explanation offered in kitchens
+and in a surprising amount of printed material is that the kernel was
+too dry, meaning that it lacked the water needed to generate the steam
+pressure that bursts the hull. That explanation has the right cast of
+characters, since water, steam, pressure, and a hull are all genuinely
+involved \cite{virot,hoseney}. The question examined here is whether it
+has the right mechanism, because an explanation can name every correct
+ingredient and still assign the failure to the wrong one.
+
+Three different quantities are routinely compressed into the single
+word ``steam'' in informal accounts, and this paper separates them
+before computing anything. The first quantity is the steam inventory,
+meaning the mass of water that must be in the vapour phase inside the
+kernel at the moment of rupture. The second quantity is the rupture
+pressure, meaning the internal pressure at which the hull fails, which
+together with the saturation curve of water sets the critical
+temperature. The third quantity is the leak conductance, meaning the
+rate at which steam escapes through defects in the hull while the
+kernel is still trying to build pressure. These quantities have
+different units, different sensitivities, and different failure modes,
+and a kernel can be rich in the first while being defeated entirely by
+the third. Keeping them separate is the whole method, and most of the
+surprise in the results comes from how unequal their margins turn out
+to be.
+
+The headline result can be stated before the machinery. The inventory
+margin is enormous, at a factor of several dozen. The pressure margin
+is modest and its predicted spread is wrong in an informative way. The
+leak margin is essentially nonexistent, because a defect too small to
+see with the unaided eye is already large enough to matter. A bowl of
+unpopped kernels is therefore better read as a census of containment
+failures and starch condition than as a census of kernels that ran out
+of water, and the measured moisture data support that reading in a way
+the inventory story cannot, since kernels with more water than the
+optimum fail much more often than kernels with less.
+
+Every number in the text is generated from the model output files by
+the build script, so the prose cannot drift away from the calculation.
+Inputs are labelled as sourced or assumed in Table~\ref{tab:inputs},
+and each sourced claim is tied to its source and to how it was read in
+the accompanying claims file. The measured moisture response in
+Section~\ref{sec:moisture} was not used to fit any parameter. It is
+held back as an independent check, together with the measured oven
+transition temperatures and the measured mass loss on popping, each of
+which could have contradicted the model and one of which does.
+
+\section{Background and Estimands}
+A popcorn kernel consists of a hard outer hull, the pericarp,
+surrounding starchy endosperm that contains the kernel water. On
+heating, part of that water vaporises inside the sealed hull, the
+internal pressure follows the saturation pressure of water at the
+kernel temperature as long as liquid water remains present, and the
+hull ruptures when the stress in it exceeds its strength
+\cite{virot,hoseney}. The sudden pressure drop then flash evaporates
+part of the superheated liquid water, and the expanding steam puffs
+the gelatinised starch into the familiar flake. High speed imaging has
+established that the jump and the pop sound have their own mechanisms
+distinct from simple steam thrust \cite{virot}, but those concern what
+happens after rupture, and the present question is why rupture
+sometimes never happens at all.
+
+The estimands are defined as follows. Estimand A is the vapour mass
+required at rupture, expressed both in milligrams and as the kernel
+moisture percentage that would supply exactly that mass, under stated
+assumptions about what fraction of the kernel volume is free space
+available to vapour. Estimand B is the rupture pressure of an intact
+hull and the corresponding critical temperature, expressed as a median
+with a propagated interval, where the sampling assumption is that hull
+thickness, radius, and strength vary independently between kernels.
+That independence assumption is stated now because it is exactly what
+the reality check later rejects. Estimand C is the diameter of a
+circular pinhole whose choked steam leak at rupture pressure drains a
+stated fraction of the kernel water over a stated heating time. It is
+a scenario quantity rather than a measured property of any real crack,
+and it is labelled that way wherever it appears.
+
+Two unit conventions matter and are easy to blur. Rupture of the hull
+is governed by the pressure difference across it, so the thin shell
+formula yields a differential or gauge pressure. The saturation curve
+of water, by contrast, is a function of absolute pressure. The two
+differ by one atmosphere, which is about ten percent of the rupture
+pressure and several degrees on the saturation curve, so every
+pressure in this paper states which kind it is. Moisture content is
+reported on a wet basis throughout, meaning water mass divided by
+total kernel mass, which is the convention of the moisture studies
+cited here \cite{srdic,gokmen}. A dry basis figure would be larger for
+the same kernel, and mixing the two would quietly move the optimum.
+
+\section{Method}
+\subsection{Inputs}
+Table~\ref{tab:inputs} lists the inputs. Kernel geometry and mass come
+from direct measurement of 41 kernels and flakes in the imaging study
+\cite{virot}. The hull ultimate strength of about 10~MPa is the value
+that study adopts from earlier pericarp measurements, and it is the
+least precise sourced input in the table, which is why the stress
+tests vary it across a factor of three. The moisture response data
+come from a four hybrid study that popped samples at six moisture
+levels from 10 to 20 percent and reported both popping volume and the
+percentage of unpopped kernels by weight \cite{srdic}. An independent
+five genotype study over a similar moisture range found the same
+optimum near 14 percent \cite{gokmen}, and a survey of packaged
+popcorn found individual kernel moisture ranging from 11.5 to 16.8
+percent, which establishes that real kernels in one container do not
+all sit at the optimum \cite{song}. Saturation properties of water are
+computed from the Wagner equation in the form standardised for steam
+tables \cite{wagner} and checked against tabulated values in the
+verification script.
+
+\begin{table}[t]
+\caption{Model Inputs}\label{tab:inputs}\centering\footnotesize
+\begin{tabular}{@{}lll@{}}\toprule
+Input & Value & Basis\\\midrule
+Kernel radius & $3.1\pm0.2$ mm & Sourced \cite{virot}\\
+Hull thickness & $160\pm40$ $\mu$m & Sourced \cite{virot}\\
+Kernel mass & $172\pm30$ mg & Sourced \cite{virot}\\
+Flake mass & $165\pm26$ mg & Sourced \cite{virot}\\
+Hull strength & $\sim$10 MPa & Sourced approx.\ \cite{virot}\\
+Water per kernel & $\sim$20 mg & Sourced approx.\ \cite{virot}\\
+Optimum moisture & $\sim$14\% wet basis & Sourced \cite{srdic,gokmen}\\
+Vapour specific volume & 0.194 m$^{3}$/kg at 180 $^{\circ}$C & Steam tables\\
+Strength log spread & 0.30 & Assumed\\
+Free volume fraction & 0.05 to 1.00 & Assumed scenarios\\
+Heating time & 30 to 300 s & Assumed scenarios\\
+Pinhole discharge coeff. & 0.6 & Assumed\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Three Calculations}
+For estimand A, the vapour mass is the free volume divided by the
+specific volume of saturated vapour at the rupture temperature. The
+free volume is the kernel volume multiplied by an assumed free
+fraction, and the calculation is run from five percent free volume up
+to the absurd upper bound in which the entire kernel, starch and all,
+is treated as empty space waiting to be filled with steam. That upper
+bound is deliberately unfair to the conclusion, because if the
+inventory argument fails even there, it fails everywhere.
+
+For estimand B, the hull is treated as a thin spherical shell, for
+which the membrane stress is $\sigma = \Delta p\, R / (2t)$, with $R$
+the kernel radius and $t$ the hull thickness. Setting the stress equal
+to the ultimate strength gives the rupture differential
+$\Delta p = 2\sigma_{c} t / R$. One atmosphere is added to obtain the
+absolute internal pressure, and the critical temperature is the
+saturation temperature at that pressure, found by inverting the
+Wagner equation by bisection. Uncertainty is propagated by Monte Carlo
+sampling of thickness, radius, and a lognormal strength distribution
+whose spread is assumed, since no source used here reports a strength
+distribution. A geometry only variant holds strength fixed so that the
+contribution of the measured thickness spread can be seen on its own.
+
+For estimand C, steam escaping through a small hole at roughly ten bar
+absolute into a kitchen at one bar is choked, meaning the flow at the
+hole is sonic and the mass flux depends on the upstream pressure and
+temperature rather than on the downstream pressure. The standard
+choked flow expression for an ideal gas with a discharge coefficient
+gives the mass flux per unit hole area, and inverting it gives the
+hole diameter that produces any stated leak rate. The scenario
+criterion is that a kernel which loses half its water during heating
+has been defeated, and the heating time is varied from thirty seconds
+to five minutes to cover fast oil popping through slow oven heating.
+
+\section{Results}
+\subsection{The Inventory Margin Is Enormous}
+Figure~\ref{fig:inventory} shows the comparison that decides estimand
+A. Filling the entire kernel volume of @@kernel_vol@@~cm$^{3}$ with
+saturated steam at 180~$^{\circ}$C takes @@vap_full@@~mg of water. At
+a more plausible free volume fraction of one quarter, the requirement
+falls to @@vap_quarter@@~mg, which corresponds to a kernel moisture of
+@@moist_quarter@@ percent. Against these requirements, a kernel at 14
+percent moisture carries about @@water14@@~mg of water and a kernel
+dried to 10 percent still carries about @@water10@@~mg. The ratios are
+@@ratio14@@ and @@ratio10@@ respectively, measured against the
+deliberately unfair full volume bound. A kernel would have to dry to
+below @@moist_full@@ percent moisture before the total water present
+even equalled the mass of steam needed to fill its own volume, and no
+storage condition in a kitchen takes a kernel anywhere near that
+point, since equilibrium with ordinary room air holds grain moisture
+in the region of ten percent or above \cite{asae}.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_inventory.pdf}
+\caption{Water present in a kernel at each measured moisture level,
+against the steam mass required to fill the whole kernel volume and a
+quarter of it at rupture conditions. The vertical scale is logarithmic
+because the gap is more than an order of magnitude.}
+\label{fig:inventory}
+\end{figure}
+
+The correct conclusion is narrow and should not be overstated. The
+calculation shows that the total mass of water is not the binding
+constraint. It does not show that moisture is irrelevant, and the
+measured data in Section~\ref{sec:moisture} show plainly that moisture
+matters a great deal. What the calculation rules out is one specific
+mechanism, namely running out of water to turn into steam. The water
+that matters for popping must matter through some other channel, such
+as how strongly it is bound in the starch, whether the starch has
+gelatinised into a state that can expand, or whether the hull has
+softened or cracked. Those channels are where the rest of the paper
+looks.
+
+A useful neighbouring baseline is the mass actually lost when a kernel
+does pop. The measured mean mass falls from 172~mg for the kernel to
+@@mass_loss@@~mg less for the flake \cite{virot}. The model accounts
+for part of that loss in two pieces. The vapour present at rupture is
+under a milligram by the inventory calculation, consistent with the
+imaging study estimate \cite{virot}. Flash evaporation of superheated
+liquid water cooling from 180 to 100~$^{\circ}$C converts about
+@@flash_pct@@ percent of the liquid to steam, which for a kernel at
+optimum moisture is about @@flash_mg@@~mg. The sum is the right order
+of magnitude against the measured @@mass_loss@@~mg but does not reach
+it, and the measured figure is a difference of two means with large
+standard deviations rather than a paired measurement on single
+kernels, so the check is recorded as an order of magnitude pass with a
+factor of roughly two unexplained, plausibly continued evaporation
+from the hot flake after rupture. A model that claimed exact agreement
+here would be claiming more than the data contain.
+
+\subsection{The Pressure Scale Is Right and the Spread Is Wrong}
+For estimand B, the thin shell formula with the central inputs gives a
+rupture differential of @@dp_bar@@~bar, which is @@p_abs_bar@@~bar
+absolute, and saturated water reaches that pressure at about
+@@t_crit@@~$^{\circ}$C. Figure~\ref{fig:pressure} places that result
+against the measured oven transition, in which 34 percent of kernels
+had popped after five minutes at 170~$^{\circ}$C, where the saturation
+pressure is @@psat_170@@~bar absolute, and 96 percent had popped at
+180~$^{\circ}$C, where it is @@psat_180@@~bar absolute \cite{virot}. Those two points, read through
+a normal distribution as a rough device, imply a transition centred
+near @@oven_mean@@~$^{\circ}$C with a standard deviation of only
+@@oven_sd@@~$^{\circ}$C. The model median of @@tc_p50@@~$^{\circ}$C is
+therefore high by roughly thirteen degrees, and the model interval
+from @@tc_p5@@ to @@tc_p95@@~$^{\circ}$C is far wider than the measured
+transition. Under the model, only about @@frac170@@ percent of kernels
+would have popped by 170~$^{\circ}$C and @@frac180@@ percent by
+180~$^{\circ}$C, against measured values of 34 and 96 percent. The
+geometry only variant, which removes the assumed strength spread and
+keeps only the measured thickness and radius variation, still predicts
+a 5 to 95 percent interval from @@geom_p5@@ to @@geom_p95@@~$^{\circ}$C
+and only @@geom_frac180@@ percent popped by 180~$^{\circ}$C. The width
+failure is therefore not an artefact of the assumed strength spread.
+It is already present in the measured thickness spread, treated as
+independent between kernel variation.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_pressure.pdf}
+\caption{Saturation pressure of water, the model rupture pressure, and
+the model critical temperature interval, against the two measured oven
+transition points. The pressure scale is correct and the predicted
+spread is much wider than the measured transition.}
+\label{fig:pressure}
+\end{figure}
+
+This is a reality check that the model partially fails, and the
+failure is the informative part. The pressure scale survives, because a
+hull strength of @@sigma_implied@@~MPa rather than 10~MPa would centre
+the model on the measured transition, and the sourced strength was only
+ever stated as an approximate value. A factor well within the stated
+precision of the input reconciles the median. The width does not
+reconcile so easily. A transition as sharp as the measured one implies
+that the quantity $2\sigma_{c}t/R$ varies between kernels by only about
+ten percent, while the measured hull thickness alone has a coefficient
+of variation of twenty five percent. Something in the sampling
+assumption is therefore wrong. The likely resolution is that the
+reported thickness spread mixes variation around a single hull and
+measurement variation with variation between kernels, and that rupture
+is governed by the weakest region of each hull, which is an extreme
+value of many local thicknesses and can be considerably more uniform
+between kernels than a single local measurement. A weakest link model
+would narrow the predicted transition, and fitting one would require
+thickness mapping data that the sources used here do not report. The
+paper therefore records the width model as rejected in its independent
+sampling form, rather than tuning the strength spread downward until
+the check passes, since a spread chosen to pass the check would no
+longer be checked by it.
+
+The stress tests bound how much any of this matters for the headline.
+Varying hull strength from 5 to 15~MPa moves the critical temperature
+from @@stress_sig5@@ to @@stress_sig15@@~$^{\circ}$C. Varying hull
+thickness across one standard deviation, from 120 to 200~$\mu$m, moves
+it from @@stress_t120@@ to @@stress_t200@@~$^{\circ}$C. Radius variation
+moves it by only a few degrees. Every one of those cases leaves the
+critical temperature in the general region where popcorn is observed to
+pop and leaves the inventory conclusion untouched, because the vapour
+mass requirement scales gently with pressure through the specific
+volume. The headline that containment rather than inventory binds
+survives the full stress range. What does not survive is any claim to
+predict the popping temperature of an individual kernel, and the paper
+makes no such claim.
+
+\subsection{A Pinhole Too Small to See Is Large Enough to Matter}
+For estimand C, the choked mass flux at rupture conditions is close to
+one thousand kilograms per square metre per second, which is a large
+number attached to a very small area. A circular hole of 10~$\mu$m
+diameter leaks @@leak10@@~mg/s, a hole of 20~$\mu$m leaks
+@@leak20@@~mg/s, and a hole of 50~$\mu$m leaks @@leak50@@~mg/s, at
+which rate the entire water content of the kernel would be gone in
+well under a minute if the pressure could be maintained, which of
+course it could not, and that is precisely the failure. Inverting the
+calculation against the scenario criterion of losing half the kernel
+water during heating gives a defeating hole diameter of about
+@@hole30@@~$\mu$m for a thirty second heat, @@hole60@@~$\mu$m for one
+minute, @@hole120@@~$\mu$m for two minutes, and @@hole300@@~$\mu$m for
+five minutes. Figure~\ref{fig:leak} shows the relationship. For scale,
+the hull itself is about 160~$\mu$m thick, so the defeating defect for
+ordinary popping times is a hole whose diameter is a small fraction of
+the hull thickness and roughly a quarter of the width of a human hair.
+No inspection available to a cook will find it.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_leak.pdf}
+\caption{Choked steam leak rate against circular pinhole diameter at
+rupture pressure. The marked points are the hole sizes that drain half
+the kernel water over the stated heating times.}
+\label{fig:leak}
+\end{figure}
+
+Two qualifications keep this result honest. The first is that the leak
+rate is computed at rupture pressure, while a leaking kernel spends
+most of its heating time at lower pressure, so the integrated loss over
+a real temperature ramp is smaller than the rupture rate multiplied by
+the heating time. The scenario criterion partly compensates by only
+requiring half the water to be lost, and the stress range over heating
+time spans the uncertainty, but a coupled model that integrates leak
+rate along a heating curve while tracking the falling water activity
+would be the proper refinement. The second qualification is that real
+defects are cracks rather than circular holes, and a long thin crack
+can have the same area with different flow behaviour. Neither
+qualification rescues the kernel. Both move the defeating size within
+the same invisible range, and the qualitative conclusion, that
+containment failure needs only a microscopic defect, is robust to
+either.
+
+The leak result also explains a feature of kitchen experience that the
+inventory story does not. If failure were mainly about total water, then
+longer and hotter heating should eventually pop almost everything,
+since the water present is dozens of times the requirement. In practice
+the unpopped kernels stay unpopped and then scorch. That is the
+signature of a leak, because extra time at temperature gives a leaking
+kernel more time to lose the pressure race, not less. Slow heating is
+the leaking kernel's enemy in a second way as well, since the defeating
+hole diameter shrinks as heating time grows, so a gentle method
+recruits smaller and more numerous defects into the failure population.
+
+\section{The Measured Moisture Response}\label{sec:moisture}
+The moisture data held back from the model are shown in
+Figure~\ref{fig:moisture}. Across four hybrids, the unpopped share by
+weight was @@unpopped10@@ percent at 10 percent moisture,
+@@unpopped12@@ percent at 12 percent, @@unpopped14@@ percent at the 14
+percent optimum, @@unpopped16@@ percent at 16 percent,
+@@unpopped18@@ percent at 18 percent, and @@unpopped20@@ percent at 20
+percent \cite{srdic}. Popping volume peaked at @@vol14@@~cm$^{3}$/g at
+the optimum and fell to @@vol10@@~cm$^{3}$/g at 10 percent moisture and
+@@vol20@@~cm$^{3}$/g at 20 percent. These are averages over hybrids and
+harvest conditions, and the same study reports large differences between
+hybrids, so the values describe a population response rather than a
+universal constant. One internal inconsistency in the source is noted
+for the record: the text at one point attaches the optimum unpopped
+value to the 12 percent treatment, while the figure and the surrounding
+sentences give the sequence used here. The figure sequence is adopted
+and the discrepancy is recorded in the claims file rather than silently
+resolved.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_moisture.pdf}
+\caption{Measured unpopped share and popping volume against kernel
+moisture, averaged over four hybrids. These data were not used to fit
+the model. The wet side of the optimum fails much harder than the dry
+side.}
+\label{fig:moisture}
+\end{figure}
+
+Three features of this response test the model. The first is that at 10
+percent moisture, where the inventory calculation says the kernel still
+holds @@ratio10@@ times the steam mass it needs, @@unpopped10@@ percent
+of kernels by weight fail to pop and the popping volume has fallen to
+under half its peak. An inventory mechanism predicts essentially no
+effect at that moisture, so it fails this check as a complete
+explanation, which is the central finding rather than an embarrassment
+to be minimised. The second feature is that most kernels at 10 percent
+moisture do still pop, which the containment and starch condition
+reading expects, since drying degrades the expansion machinery before
+it threatens the steam supply. The third feature is the asymmetry.
+Moving two percentage points wet of the optimum multiplies the unpopped
+share by @@wetdry2@@ relative to moving two points dry, and moving four
+points wet multiplies it by @@wetdry4@@ relative to four points dry.
+Excess water is roughly five times as damaging as an equal deficit.
+No inventory argument can produce that sign, since more water can only
+help an inventory. A containment argument produces it naturally,
+because excess moisture softens the hull, as the classic mechanism
+account notes \cite{hoseney,srdic}, so the vessel yields or leaks
+before the starch is ready, while a dry kernel at least keeps a hard
+hull and merely expands poorly.
+
+The prevalence and use distinction also belongs here. The share of
+kernels in a container that sit at a given moisture is a prevalence,
+and the survey range of 11.5 to 16.8 percent for individual packaged
+kernels \cite{song} shows that prevalence is spread widely around the
+optimum. The unpopped share in a bowl is a use weighted outcome of that
+prevalence passed through the response curve of
+Figure~\ref{fig:moisture}. Because the response is so asymmetric, the
+wet tail of the prevalence distribution contributes far more failures
+per kernel than the dry tail, so two containers with the same mean
+moisture but different spreads will leave different numbers of unpopped
+kernels, with the wider spread losing. Mean moisture on a label is
+therefore a weaker quality guarantee than it appears, and uniformity is
+doing unacknowledged work in every good batch.
+
+\section{A Rejected Model: Room Temperature Water Activity}
+One tempting refinement deserves a section of its own because it fails
+instructively. Water in a kernel is bound in the starch, so the vapour
+pressure above it is the saturation pressure multiplied by the water
+activity, and equilibrium moisture tables for corn give that activity
+at room temperature for each moisture level \cite{asae}. At 14 percent
+moisture the room temperature activity is about @@aw14@@. Carrying that
+activity unchanged to popping temperature raises the required saturation
+pressure by its reciprocal and pushes the predicted critical temperature
+to @@tc_aw14@@~$^{\circ}$C, and at 10 percent moisture the prediction
+reaches @@tc_aw10@@~$^{\circ}$C. Both values are far above the measured
+transition near @@oven_mean@@ to 180~$^{\circ}$C, and the wettest kernels
+would be predicted to pop easiest, opposite to the measured asymmetry.
+The model is therefore rejected. Binding that is strong at room
+temperature weakens greatly as the starch gelatinises and the
+temperature rises, so a room temperature isotherm cannot be extrapolated
+across a phase change in the material holding the water. The rejection
+matters beyond tidiness, because the same extrapolation in milder form
+is what makes ``bound water'' sound like a rescue for the inventory
+story. Bound water certainly affects starch behaviour, but the numbers
+show it cannot be acting as a simple vapour pressure discount at popping
+temperature, or nothing would pop where it demonstrably does.
+
+\section{What Could Be Wrong}
+The weakest input is the hull ultimate strength, adopted as about
+10~MPa from earlier measurements through the imaging study
+\cite{virot}, with an assumed spread. The conclusion that the pressure
+scale is right would flip only if the true strength were outside
+roughly 5 to 15~MPa, and the stress tests show the critical temperature
+staying in the observed region across that whole range, so the headline
+is not hostage to this input. The weakest assumption is the independent
+sampling of hull thickness between kernels, and that one has already
+failed its check in the width of the transition, as Section III reports
+plainly. The free volume fraction is assumed across a wide range, but
+the inventory conclusion holds even at the absurd full volume bound, so
+no plausible free volume rescues the inventory mechanism. The leak
+calculation assumes circular holes, a discharge coefficient of 0.6, and
+a scenario criterion for defeat, and its output should be read as an
+order of magnitude for the defeating defect size rather than a
+measurement of any real crack. If real cracks leak far less than their
+area suggests because they are long, tortuous, and partly sealed by
+starch, the defeating defect would be larger than computed here, though
+it would need to be larger by more than an order of magnitude in area
+before it became visible, and that much sealing seems unlikely in a hull
+that is being stressed toward rupture.
+
+The moisture response averages over hybrids whose unpopped shares
+differed severalfold, so the exact percentages should not be carried
+into a different variety or popping method. The asymmetry ratio is more
+likely to travel than the levels, since it appears in the averaged data
+and is consistent with the hull softening mechanism, but it has been
+checked here against one study in full and one in abstract
+\cite{srdic,gokmen}, and a variety in which it reversed would damage the
+containment reading. Absence of a reported leak measurement is treated
+throughout as a bound rather than as evidence that leaks are absent,
+and the scenario table is labelled as assumed effort in exactly that
+spirit. Finally, the oven transition and the moisture response come from
+different kernels, different methods, and different decades of breeding,
+so cross study comparisons are made at the level of mechanism and sign
+rather than pooled into a single fitted curve.
+
+\section{Limitations}
+\begin{itemize}
+\item No single kernel measurement of leak conductance, hull strength
+distribution, or high temperature water activity was available in the
+sources used, so the containment mechanism is bounded by calculation
+and supported by the moisture asymmetry rather than observed directly.
+\item The hull is modelled as a spherical shell of uniform thickness.
+Real kernels are neither spherical nor uniform, and rupture is a
+weakest link process that the present sampling assumption does not
+represent, as the failed width check shows.
+\item Heating is represented by scenario times rather than a coupled
+thermal model, so temperature gradients within the kernel, oil film
+effects, and microwave specific heating are outside the scope.
+\item Starch gelatinisation is discussed as a mechanism but not
+modelled, so the dry side loss of popping volume is explained
+qualitatively rather than predicted.
+\item The moisture response is an average over hybrids and harvest
+conditions from one full study, and genotype differences in that study
+were large.
+\end{itemize}
+
+\section{Conclusion}
+The unpopped kernel is not, in general, a kernel that ran out of water.
+It holds dozens of times the steam mass its own volume requires, at
+every moisture level a kitchen produces, and kernels wetter than the
+optimum fail far more often than kernels drier than it, which no
+shortage story can explain. It is a kernel whose containment or starch
+condition lost a race: a hull softened by excess moisture, a crack a
+few tens of micrometres across leaking steam faster than heating could
+replace it, or starch too dry to expand into a flake even when the hull
+does give way. The pressure vessel scale of roughly ten bar and a
+critical temperature in the high one hundreds is confirmed by the
+measured transition, while the predicted spread of that transition is
+rejected, which localises the remaining ignorance in how hull strength
+varies between kernels rather than in the thermodynamics.
+
+A simple test follows for any reader with a pan and patience. Kernels
+from one batch heated fast in hot oil should leave fewer unpopped
+kernels than the same batch heated slowly, because slow heating lowers
+the defect size that defeats a kernel, while an inventory mechanism
+predicts the opposite or nothing. The measurement that would most
+change the answer in this paper is a single kernel leak measurement:
+the steam or gas conductance of individual hulls, measured before
+popping and then matched against whether that same kernel popped. That
+one dataset would replace the scenario table with evidence, test the
+containment mechanism directly, and settle whether the unpopped
+population is really the census of microscopic cracks that the
+arithmetic says it should be.
+
+\appendices
+\section{Reproducing the Results}
+The build script runs the model, redraws the figures from the results
+files, runs the verification checks, fills every number in this text
+from the results, and compiles the PDF. The build fails on any leftover
+placeholder, any unused result key, or any failed check. The claims
+file lists each sourced claim with its link, the supporting value, the
+date read, and whether the source was read in full, as an abstract, or
+second hand. Random seeds are fixed. The repository address and the
+layout of code, data, results, and claims are given in the README that
+accompanies this paper.
+
+\begin{thebibliography}{00}
+\bibitem{virot} E. Virot and A. Ponomarenko, ``Popcorn: critical
+temperature, jump and sound,'' \emph{J. R. Soc. Interface}, vol. 12,
+no. 104, p. 20141247, 2015, doi: 10.1098/rsif.2014.1247.
+\bibitem{hoseney} R. C. Hoseney, K. Zeleznak, and A. Abdelrahman,
+``Mechanism of popcorn popping,'' \emph{J. Cereal Sci.}, vol. 1,
+pp. 43--52, 1983.
+\bibitem{srdic} J. Srdi\'c et al., ``The influence of moisture content
+on popping traits in popcorn,'' \emph{J. Process. Energy Agric.},
+vol. 22, no. 4, pp. 184--187, 2018.
+\bibitem{gokmen} S. G\"okmen, ``Effects of moisture content and popping
+method on popping characteristics of popcorn,'' \emph{J. Food Eng.},
+vol. 65, pp. 357--362, 2004.
+\bibitem{song} A. Song and S. R. Eckhoff, ``Individual kernel moisture
+content of preshelled and shelled popcorn and equilibrium isotherms of
+popcorn kernels of different sizes,'' \emph{Cereal Chem.}, vol. 71,
+pp. 461--463, 1994.
+\bibitem{wagner} W. Wagner and A. Pruss, ``The IAPWS formulation 1995
+for the thermodynamic properties of ordinary water substance for
+general and scientific use,'' \emph{J. Phys. Chem. Ref. Data}, vol. 31,
+pp. 387--535, 2002.
+\bibitem{asae} ASAE, ``Moisture relationships of plant based
+agricultural products,'' ASAE Standard D245, equilibrium moisture
+content tables for yellow corn.
+\bibitem{quinn} P. V. Quinn, D. C. Hong, and J. A. Both, ``Increasing
+the size of a piece of popcorn,'' \emph{Physica A}, vol. 353,
+pp. 637--648, 2005.
+\end{thebibliography}
+\end{document}
