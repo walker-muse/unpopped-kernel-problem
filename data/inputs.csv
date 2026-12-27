@@ -1,0 +1,16 @@
+input,value,unit,basis
+kernel_mass,172,mg,sourced mean
+kernel_mass_sd,30,mg,sourced sd
+kernel_radius,3.1,mm,sourced mean
+kernel_radius_sd,0.2,mm,sourced sd
+hull_thickness,160,um,sourced mean
+hull_thickness_sd,40,um,sourced sd
+hull_ultimate_strength,10,MPa,sourced approximate
+flake_mass,165,mg,sourced mean
+water_per_kernel,20,mg,sourced approximate
+optimum_moisture,14,percent wet basis,sourced
+ambient_pressure,1.013,bar,standard
+strength_log_sd,0.30,dimensionless,assumed
+free_volume_fraction_central,0.25,dimensionless,assumed
+heating_time_central,60,s,assumed scenario
+discharge_coefficient,0.6,dimensionless,assumed
